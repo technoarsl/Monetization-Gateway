@@ -1,0 +1,35 @@
+services:
+  api:
+    build:
+      context: ./src/MonetizationGateway.Api
+      dockerfile: Dockerfile
+    ports:
+      - "54594:80"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=db;Database=GatewayDb;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True;
+      - Redis__Configuration=redis:6379
+    restart: on-failure
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      SA_PASSWORD: "Your_strong_password123"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P Your_strong_password123 -Q 'SELECT 1' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  redis:
+    image: redis:7.0.11-alpine
+    ports:
+      - "6379:6379"
